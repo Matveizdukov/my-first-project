@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Правенький Матвей</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none;
+        }
+
+        /* Кастомный курсор */
+        .cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #C4B5FD;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.1s ease;
+        }
+
+        .cursor-follower {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background: radial-gradient(circle, #C4B5FD 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 100%);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Mesh-эффект фона */
+        .mesh-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at center, rgba(196, 181, 253, 0.4) 0%, transparent 50%),
+                        radial-gradient(ellipse at 20% 80%, rgba(196, 181, 253, 0.3) 0%, transparent 40%),
+                        radial-gradient(ellipse at 80% 20%, rgba(196, 181, 253, 0.3) 0%, transparent 40%);
+            animation: meshMove 30s ease infinite;
+            z-index: -2;
+        }
+
+        @keyframes meshMove {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-10%, 10%) rotate(2deg); }
+            50% { transform: translate(-5%, -10%) rotate(-2deg); }
+            75% { transform: translate(5%, 5%) rotate(1deg); }
+        }
+
+        /* Интерактивное созвездие */
+        .constellation-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(196, 181, 253, 0.6) 0%, transparent 70%);
+            opacity: 0.6;
+        }
+
+        .orb-line {
+            position: absolute;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(196, 181, 253, 0.4), transparent);
+            transform-origin: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Живой аватар */
+        .avatar-container {
+            position: relative;
+            width: 250px;
+            height: 250px;
+            margin: 0 auto;
+        }
+
+        .avatar-ring {
+            position: absolute;
+            top: -15px;
+            left: -15px;
+            right: -15px;
+            bottom: -15px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #C4B5FD, #F472B6, #C4B5FD);
+            background-size: 400% 400%;
+            animation: ringRotate 15s ease infinite;
+        }
+
+        .avatar-ring::after {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            right: -20px;
+            bottom: -20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(196, 181, 253, 0.4) 0%, transparent 70%);
+            animation: ringPulse 4s ease infinite;
+        }
+
+        @keyframes ringRotate {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes ringPulse {
+            0%, 100% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+
+        .avatar-img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 0 30px rgba(196, 181, 253, 0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .avatar-img:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 60px rgba(196, 181, 253, 0.8);
+        }
+
+        /* Glassmorphism карточка */
+        .profile-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(196, 181, 253, 0.3);
+            border-radius: 30px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.1),
+                0 0 30px rgba(196, 181, 253, 0.3);
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+
+        .name {
+            font-size: 42px;
+            color: #1E293B;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Плавающая навигация */
+        .nav-buttons {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            text-decoration: none;
+            color: white;
+            background: rgba(255, 255, 255, 0.4);
+            border: 2px solid #C4B5FD;
+            padding: 14px 35px;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: -100%;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #C4B5FD, #F472B6);
+            transition: left 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: #C4B5FD;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(196, 181, 253, 0.5);
+        }
+
+        .nav-btn:hover::before {
+            left: 0;
+        }
+
+        /* Летающие карточки со статистикой */
+        .stats-container {
+            position: fixed;
+            top: 150px;
+            left: 0;
+            width: 100%;
+            height: calc(100vh - 230px);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .floating-card {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(15px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: floatCard 3s ease infinite;
+        }
+
+        @keyframes floatCard {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .card-icon {
+            font-size: 24px;
+        }
+
+        .card-content h4 {
+            color: #C4B5FD;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .card-content p {
+            color: #1E293B;
+            font-size: 14px;
+        }
+
+        /* Социальные кнопки */
+        .social-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .social-btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(15px);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: none;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .social-btn svg {
+            width: 28px;
+            height: 28px;
+            transition: transform 0.3s ease;
+        }
+
+        .social-btn:hover svg {
+            transform: scale(1.1);
+        }
+
+        .ripple {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(196, 181, 253, 0.4), transparent);
+            transform: scale(0);
+            transition: transform 0.6s ease;
+        }
+
+        .ripple.active {
+            transform: scale(2);
+        }
+
+        /* Telegram ссылка */
+        .telegram-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #0088cc;
+            text-decoration: none;
+            font-size: 18px;
+            transition: transform 0.3s ease;
+        }
+
+        .telegram-link:hover {
+            transform: scale(1.05);
+            color: #006699;
+        }
+
+        /* Модальные окна */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(196, 181, 253, 0.1));
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-content {
+            color: #1E293B;
+            font-size: 20px;
+            line-height: 1.8;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 30px;
+            cursor: pointer;
+            color: #666;
+            transition: color 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: #f44336;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .name {
+                font-size: 28px;
+            }
+
+            .nav-buttons {
+                flex-direction: column;
+                top: 15px;
+                gap: 10px;
+            }
+
+            .nav-btn {
+                width: 90%;
+                text-align: center;
+                padding: 12px 20px;
+            }
+
+            .avatar-container {
+                transform: scale(0.8);
+            }
+
+            .stats-container {
+                display: none;
+            }
+
+            .floating-card {
+                position: static;
+                display: inline-flex;
+                transform: none !important;
+                animation: none;
+            }
+        }
+
+        /* 3D Tilt эффект */
+        .profile-card::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            left: 0;
+            right: 0;
+            height: 100px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.8), transparent);
+            border-radius: 30px 30px 0 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Кастомный курсор -->
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-follower" id="follower"></div>
+
+    <!-- Mesh-фон -->
+    <div class="mesh-bg"></div>
+
+    <!-- Интерактивное созвездие -->
+    <div class="constellation-container" id="constellation"></div>
+
+    <!-- Плавающая навигация -->
+    <div class="nav-buttons">
+        <button class="nav-btn ripple-btn" data-target="modal-achievements" onclick="createRipple(this)">Достижения</button>
+        <button class="nav-btn ripple-btn" data-target="modal-about" onclick="createRipple(this)">Обо мне</button>
+    </div>
+
+    <!-- Летающие карточки со статистикой -->
+    <div class="stats-container" id="stats-container"></div>
+
+    <!-- Аватар -->
+    <div class="avatar-container">
+        <div class="avatar-ring"></div>
+        <img src="avatar.png" alt="Аватарка Правенького Матвея" class="avatar-img" id="main-avatar">
+    </div>
+
+    <!-- Glassmorphism карточка профиля -->
+    <div class="profile-card" id="tilt-card">
+        <h1 class="name">Правенький Матвей</h1>
+
+        <a href="https://t.me/M67OG" target="_blank" rel="noopener noreferrer" class="telegram-link ripple-btn" onclick="createRipple(this)" style="display: inline-block;">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M11.947 1.536c3.194 0 5.814 1.024 7.866 3.076l2.504 2.504-9.382 9.382-7.068-7.068 2.504 2.504L11.947 1.536z"/>
+                <circle cx="12" cy="12" r="9"/>
+            </svg>
+            <span>Telegram @M67OG</span>
+        </a>
+
+        <!-- Модальное окно для достижений -->
+        <div id="modal-achievements" class="modal-overlay">
+            <div class="modal">
+                <button class="close-btn" onclick="closeModal('achievements')">&times;</button>
+                <div class="modal-content">
+                    <p><strong>Неоднократный призер олимпиад муниципального уровня по биологии, экологии,</strong></p>
+                    <p><strong>второй спортивный разряд по шахматам,</strong></p>
+                    <p><strong>бывший участник кружка ЮИП при МГУ,</strong></p>
+                    <p><strong>второй юношеский разряд по плаванию.</strong></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно для обо мне -->
+        <div id="modal-about" class="modal-overlay">
+            <div class="modal">
+                <button class="close-btn" onclick="closeModal('about')">&times;</button>
+                <div class="modal-content">
+                    <p><strong>Новичок в вайбкодинге,</strong></p>
+                    <p>люблю играть в шахматы, смотреть футбол. 14 лет.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Социальные кнопки -->
+        <div class="social-buttons">
+            <button class="social-btn ripple-btn" data-target="modal-github" onclick="createRipple(this)">
+                <svg viewBox="0 0 24 24" fill="#C4B5FD">
+                    <path d="M12 0C5.373 0 0 5.373 0 12C0 15.896 2.205 19.336 5.456 21.729a.76.76 0 01-.428.283A4.89 4.89 0 008 24a4.9 4.9 0 004.9-5c0-1.38-.525-2.657-1.4-3.713.983.083 1.957.124 2.938.124 3.52 0 6.51-1.584 7.935-3.86A4.882 4.882 0 0020 16a4.85 4.85 0 00-1.803-3.706c1.064-.872 1.794-2.12 1.794-3.53a4.82 4.82 0 00-1.59-3.53C16.944 4.212 14.155 0 12 0z"/>
+                </svg>
+                <div class="ripple"></div>
+            </button>
+            <button class="social-btn ripple-btn" data-target="modal-youtube" onclick="createRipple(this)">
+                <svg viewBox="0 0 24 24" fill="#F472B6">
+                    <path d="M19.615 3.185c-3.604-.246-11.635-.245-15.23 0-3.897.266-4.35 2.66-4.35 4.758 0 2.143.454 4.538 4.35 4.814 3.894.277 8.862.277 12.796 0 4.29-.338 6.424-2.914 6.424-5.718 0-3.05-1.93-5.69-4.423-5.936zM12.647 16.07c-.585.06-1.641.272-2.934.272-3.244 0-5.13-1.967-5.13-4.458 0-2.325 1.735-4.136 3.606-4.34l2.519-.474c.719-.133 1.395-.279 1.758-.279s1.27.173 1.893.643c.577.434 1.214 1.143 1.038 3.242 0 1.567-.709 3.388-2.564 3.537-.699.108-1.229.244-1.564.244z"/>
+                </svg>
+                <div class="ripple"></div>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // === Кастомный курсор с хвостом ===
+        const cursor = document.getElementById('cursor');
+        const follower = document.getElementById('follower');
+
+        let mouseX = 0;
+        let mouseY = 0;
+        let followX = 0;
+        let followY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            follower.style.left = mouseX + 'px';
+            follower.style.top = mouseY + 'px';
+            cursor.style.left = (mouseX - 10) + 'px';
+            cursor.style.top = (mouseY - 10) + 'px';
+        });
+
+        function animateCursor() {
+            followX += (mouseX - followX) * 0.1;
+            followY += (mouseY - followY) * 0.1;
+            follower.style.transform = `translate(${followX - 4}px, ${followY - 4}px)`;
+            
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // Ripple эффект для кнопок
+        function createRipple(btn) {
+            btn.classList.remove('ripple-btn');
+            setTimeout(() => {
+                const ripple = btn.querySelector('.ripple');
+                if (ripple) {
+                    ripple.classList.add('active');
+                }
+            }, 10);
+        }
+
+        // === Интерактивное созвездие ===
+        const constellationContainer = document.getElementById('constellation');
+        const orbs = [];
+        
+        function createOrb() {
+            const orb = document.createElement('div');
+            orb.className = 'orb';
+            const size = Math.random() * 40 + 20;
+            orb.style.width = size + 'px';
+            orb.style.height = size + 'px';
+            orb.style.left = Math.random() * window.innerWidth + 'px';
+            orb.style.top = Math.random() * window.innerHeight + 'px';
+            
+            // Скорость орбы
+            const speedX = (Math.random() - 0.5) * 2;
+            const speedY = (Math.random() - 0.5) * 2;
+            
+            let x = parseFloat(orb.style.left);
+            let y = parseFloat orb.style.top;
+
+            constellationContainer.appendChild(orb);
+            orbs.push({ el: orb, size, speedX, speedY, x, y });
+        }
+
+        for (let i = 0; i < 15; i++) {
+            createOrb();
+        }
+
+        let connectionTimeout;
+        
+        function drawLines() {
+            document.querySelectorAll('.orb').forEach((orb, index) => {
+                const orbRect = orb.getBoundingClientRect();
+                const orb2Rect = orbs[(index + 1) % orbs.length].el.getBoundingClientRect();
+                
+                if (orbRect.width > 0 && orb2Rect.width > 0) {
+                    const dist = Math.sqrt(
+                        Math.pow(orbRect.right - orb2Rect.left, 2) + 
+                        Math.pow(orbRect.bottom - orb2Rect.top, 2)
+                    );
+                    
+                    if (dist < 150) {
+                        const line = document.createElement('div');
+                        line.className = 'orb-line';
+                        line.style.width = Math.min(dist, 100) + 'px';
+                        line.style.left = orbRect.left - dist/2 + 'px';
+                        line.style.top = orbRect.top + 'px';
+                        const container = document.querySelector('.constellation-container');
+                        if (container) container.appendChild(line);
+                        
+                        // Удаляем линию после появления
+                        setTimeout(() => {
+                            line.remove();
+                        }, 1000);
+                    }
+                }
+            });
+        }
+
+        // Обновление позиции орб и линии при движении мыши
+        let constTimeout;
+        document.addEventListener('mousemove', (e) => {
+            orbs.forEach((orb, index) => {
+                const orbRect = orb.el.getBoundingClientRect();
+                const dist = Math.sqrt(
+                    Math.pow(e.clientX - orbRect.left, 2) + 
+                    Math.pow(e.clientY - orbRect.top, 2)
+                );
+                
+                if (dist < 150) {
+                    orbs.forEach((orb2, i2) => {
+                        if (i2 !== index) {
+                            const dist2 = Math.sqrt(
+                                Math.pow(e.clientX - orb2.el.getBoundingClientRect().left, 2) + 
+                                Math.pow(e.clientY - orb2.el.getBoundingClientRect().top, 2)
+                            );
+                            if (dist2 < 150) {
+                                orbs[i2].x -= Math.sin(i2 * 0.3) * (100 / dist2);
+                                orbs[i2].y -= Math.cos(i2 * 0.3) * (100 / dist2);
+                            }
+                        }
+                    });
+                }
+            });
+
+            clearTimeout(constTimeout);
+            constTimeout = setTimeout(drawLines, 50);
+        });
+
+        function animateConstellation() {
+            orbs.forEach(orb => {
+                orb.x += orb.speedX;
+                orb.y += orb.speedY;
+                
+                if (orb.x < -200) orb.x = window.innerWidth + 200;
+                if (orb.x > window.innerWidth + 200) orb.x = -200;
+                if (orb.y < -200) orb.y = window.innerHeight + 200;
+                if (orb.y > window.innerHeight + 200) orb.y = -200;
+
+                orb.el.style.left = orb.x + 'px';
+                orb.el.style.top = orb.y + 'px';
+            });
+            
+            drawLines();
+            requestAnimationFrame(animateConstellation);
+        }
+        animateConstellation();
+
+        // === Живой аватар с интерактивом ===
+        const mainAvatar = document.getElementById('main-avatar');
+        
+        mainAvatar.addEventListener('click', () => {
+            showModal('about');
+        });
+
+        // === 3D Tilt эффект для карточки ===
+        const tiltCard = document.getElementById('tilt-card');
+
+        tiltCard.addEventListener('mousemove', (e) => {
+            const rect = tiltCard.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = ((y - centerY) / centerY) * -5;
+            const rotateY = ((x - centerX) / centerX) * 5;
+            
+            tiltCard.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        });
+
+        tiltCard.addEventListener('mouseleave', () => {
+            tiltCard.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
+        });
+
+        // === Летающие карточки со статистикой ===
+        const statsContainer = document.getElementById('stats-container');
+
+        function createStatsCard() {
+            const card = document.createElement('div');
+            card.className = 'floating-card';
+            
+            const positionX = Math.random() * window.innerWidth;
+            const positionY = Math.random() * (window.innerHeight - 200) + 150;
+
+            let positionStyle = '';
+            if (positionX > window.innerWidth / 2 && positionY > window.innerHeight / 2) {
+                positionStyle = `left: ${positionX}px; top: ${positionY}px;`;
+            } else if (positionX > window.innerWidth / 2) {
+                positionStyle = `left: ${positionX}px; top: ${positionY - 100}px;`;
+            }
+
+            card.style.position = 'absolute';
+            card.style.left = positionStyle || '';
+            card.style.top = (positionY - window.innerHeight / 2) + 'px';
+
+            const icons = [
+                { type: 'projects', text: '5 проектов', icon: '🚀' },
+                { type: 'followers', text: '1K+ подписчиков', icon: '👥' },
+                { type: 'rating', text: '#24 рейтинг', icon: '⭐' }
+            ];
+
+            const randomIcon = icons[Math.floor(Math.random() * icons.length)];
+            
+            card.innerHTML = `
+                <div class="card-icon">${randomIcon.icon}</div>
+                <div class="card-content">
+                    <h4>${randomIcon.text.split(':')[0]}</h4>
+                    <p>${randomIcon.text.replace(': ', '')}</p>
+                </div>
+            `;
+
+            statsContainer.appendChild(card);
+        }
+
+        for (let i = 0; i < 6; i++) {
+            createStatsCard();
+        }
+
+        // === Модальные окна ===
+        function showModal(modalId) {
+            document.getElementById('modal-' + modalId).style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById('modal-' + modalId);
+            modal.style.display = 'none';
+        }
+
+        // Закрытие по клику вне модального окна
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    const modalId = this.id.split('-')[1];
+                    closeModal(modalId);
+                }
+            });
+        });
+
+        // Закрытие по Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay').forEach(m => {
+                    if (m.style.display === 'flex') {
+                        const modalId = m.id.split('-')[1];
+                        closeModal(modalId);
+                    }
+                });
+            }
+        });
+
+        // Адаптация при ресайзе
+        window.addEventListener('resize', () => {
+            statsContainer.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                createStatsCard();
+            }
+        });
+
+        // === Эффект при клике на аватар (факт о человеке) ===
+        mainAvatar.addEventListener('click', () => {
+            const facts = [
+                'Мне есть 14 лет, и я только начинаю свое творческое путешествие!',
+                'Люблю шахматы больше футбола, но иногда они дополняют друг друга',
+                'Кружок ЮИП при МГУ научил меня думать нестандартно',
+                'Во втором юношеском разряде по плаванию — доказательство моих возможностей'
+            ];
+            
+            showModal('modal-about');
+        });
+    </script>
+</body>
+</html>
